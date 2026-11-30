@@ -6,6 +6,7 @@ import { fieldDict } from "@/lib/fieldLang";
 import { fieldJobs } from "@/lib/fieldJobs";
 import { LOCALE_OF } from "@/lib/locale";
 import { CertificateButton } from "@/app/CertificateButton";
+import { ChangePerson } from "./ChangePerson";
 import { dayLabel, inLang, questionsIn, type Training } from "@/lib/training";
 
 /** One test result: the score, the certificate, and every answer against the right one. */
@@ -43,11 +44,13 @@ export default async function TrainingResult({ params }: { params: Promise<{ id:
       </div>
       <div className={`fld-card fld-trresult ${r.passed && !expired ? "pass" : "fail"}`}>
         <b className="fld-trresult-name">{r.person_name}{r.employee_no ? ` · ${r.employee_no}` : ""}</b>
+        {r.person_was && <span className="fld-mut">{t.idChanged(r.person_was)}</span>}
         <span>{training ? inLang(training.title, lang) : r.training_title}</span>
         <b className="fld-trresult-big">{expired ? t.trExpired : r.passed ? t.trPassed : t.trFailed}</b>
         <span>{t.trScore(r.score, r.total)} · {dayLabel(r.taken_at, loc)}</span>
         {r.passed && <span className="fld-mut">{r.expires_on ? t.trExpires(dayLabel(r.expires_on, loc)) : t.trNoExpiry}</span>}
         <span className="fld-mut">{r.project_id ? jobs.find((j) => j.id === r.project_id)?.name ?? "" : t.trNoSite} · {t.trVia(r.source)}</span>
+        <ChangePerson resultId={r.id} projectId={r.project_id} />
         {r.passed && <CertificateButton href={`/training/people/${r.id}/certificate`} label={t.trCertificate} />}
       </div>
 

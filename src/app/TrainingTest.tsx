@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { FIELD_DICT, type FieldLang } from "@/lib/fieldI18n";
 import { LOCALE } from "@/app/I18n";
 import { dayLabel, inLang, questionsIn, type Graded, type Training } from "@/lib/training";
@@ -21,12 +21,14 @@ export type SubmitResult = { ok: boolean; error?: string; result?: Graded };
  * to the end (GatedVideo). Then one answer per question, handed in to the
  * database, which grades it and sends back the right answers to show.
  */
-export function TrainingTest({ training, startLang, who, askName, submit, certHref, onNext, nextLabel }: {
+export function TrainingTest({ training, startLang, who, identity, identityReady = true, submit, certHref, onNext, nextLabel }: {
   training: Training; startLang: FieldLang;
   /** The person, when the CSM already picked them (hand-over). */
   who?: string;
-  /** Crew link: the worker types their own name and ID. */
-  askName?: boolean;
+  /** Crew link: the worker says who they are (last 4 of their ID, or their name) — drawn in the test's language. */
+  identity?: (lang: FieldLang) => ReactNode;
+  /** False until they have said who they are. */
+  identityReady?: boolean;
   submit: (input: SubmitInput) => Promise<SubmitResult>;
   certHref: (resultId: string) => string;
   onNext?: () => void; nextLabel?: string;
@@ -34,8 +36,6 @@ export function TrainingTest({ training, startLang, who, askName, submit, certHr
   const [lang, setLang] = useState<FieldLang>(startLang);
   const t = FIELD_DICT[lang];
   const qs = questionsIn(training, lang);
-  const [name, setName] = useState("");
-  const [empNo, setEmpNo] = useState("");
   const [watched, setWatched] = useState<boolean[]>(() => training.videos.map(() => false));
   const [answers, setAnswers] = useState<(number | null)[]>(() => qs.map(() => null));
   const [spec, setSpec] = useState(false);
@@ -47,10 +47,10 @@ export function TrainingTest({ training, startLang, who, askName, submit, certHr
   const answered = answers.filter((a) => a !== null).length;
 
   const go = async () => {
-    if (askName && !name.trim()) { setErr(t.trPickFirst); return; }
+    if (!identityReady) { setErr(t.idFirst); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     if (answered < qs.length) { setErr(t.trAnswerAll); return; }
     setBusy(true); setErr(null);
-    const r = await submit({ name: (who ?? name).trim(), employeeNo: empNo, lang, answers: answers as number[] });
+    const r = await submit({ name: (who ?? "").trim(), employeeNo: "", lang, answers: answers as number[] });
     setBusy(false);
     if (!r.ok || !r.result) { setErr(r.error ?? "That didn't go through."); return; }
     setResult(r.result);
@@ -61,7 +61,7 @@ export function TrainingTest({ training, startLang, who, askName, submit, certHr
     <div className="fld-trhead">
       <h1 className="fld-h1">{inLang(training.title, lang)}</h1>
       {inLang(training.subtitle, lang) && <p className="fld-mut">{inLang(training.subtitle, lang)}</p>}
-      {(who || (result && name)) && <p className="fld-trwho"><b>{who ?? name}</b></p>}
+      {(result?.person || who) && <p className="fld-trwho"><b>{result?.person || who}</b></p>}
     </div>
   );
 
@@ -112,14 +112,7 @@ export function TrainingTest({ training, startLang, who, askName, submit, certHr
         </div>
       </div>
 
-      {askName && (
-        <div className="fld-card fld-trname">
-          <label className="fld-f"><span>{t.trTraineeName}</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
-          <label className="fld-f"><span>{t.trTraineeId}</span>
-            <input value={empNo} onChange={(e) => setEmpNo(e.target.value.replace(/[^\d]/g, "").slice(0, 6))} inputMode="numeric" /></label>
-        </div>
-      )}
+      {identity?.(lang)}
 
       {training.spec_url && (
         <>

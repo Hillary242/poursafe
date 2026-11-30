@@ -60,3 +60,15 @@ export async function closeLink(id: string, key: string): Promise<{ ok: boolean;
   revalidatePath(`/training/${key}/link`);
   return { ok: true };
 }
+
+/** A supervisor puts a result on the right person (0280). The database checks who may. */
+export async function setResultPerson(input: { resultId: string; employeeId: string | null; name: string }): Promise<{ ok: boolean; error?: string }> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("training_result_set_person", {
+    p_result: input.resultId, p_employee: input.employeeId, p_name: input.name,
+  });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/training/people");
+  revalidatePath(`/training/people/${input.resultId}`);
+  return { ok: true };
+}

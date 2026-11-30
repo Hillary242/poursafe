@@ -642,3 +642,14 @@ button.fld-siteband { width: 100%; border: 0; text-align: left; color: inherit; 
   background: none; color: #fff; font-size: 20px; line-height: 1; cursor: pointer; }
 .fld-certview-body { flex: 1; overflow: auto; padding: 12px; -webkit-overflow-scrolling: touch; }
 .fld-certview-body .fld-pdf { margin: 0 auto; max-width: 900px; }
+
+/* Crew link: who are you (0280) */
+.fld-tr4 { font-size: 28px !important; letter-spacing: .35em; text-align: center; font-weight: 700; }
+.fld-trhits { display: grid; gap: 8px; margin-top: 6px; }
+.fld-trhit { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 12px 14px;
+  border: 1.5px solid var(--ps-orange, #F26B1D); border-radius: 12px; background: #fff4ec; font: inherit; font-size: 17px; cursor: pointer; }
+.fld-trhit span { font-size: 13.5px; font-weight: 700; color: var(--ps-orange-dk, #d95a10); }
+.fld-trme { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fld-trme-ok { font-size: 18px; color: #166534; }
+.fld-trme .fld-link { width: auto; }
+.fld-trchange { margin: 8px 0; text-align: left; }

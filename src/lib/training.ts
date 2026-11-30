@@ -20,6 +20,8 @@ export type TrainingListItem = {
 };
 export type Graded = {
   id: string; score: number; total: number; passed: boolean; pass_mark: number; correct: number[]; expires_on: string | null;
+  /** Who it was recorded for (0280) — the full HR name when they were looked up. */
+  person?: string;
 };
 
 /** The text in this language, or English when a training hasn't got it. */
