@@ -570,3 +570,64 @@ button.fld-siteband { width: 100%; border: 0; text-align: left; color: inherit; 
 .fld-drawview-meta { margin: 2px 0 0; }
 .fld-drawview-img { display: block; width: 100%; height: auto; background: #fff; border: 1px solid #d6d4ce; border-radius: 6px; margin-top: 12px; }
 .fld-drawview-dl { margin: 6px 0 24px; }
+
+/* TRAINING (0277, 30 Nov) */
+.fld-trcard { margin-top: 12px; }
+.fld-trcard h2 { font-size: 18px; }
+.fld-trcard p { margin: 0 0 6px; }
+.fld-trmeta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--ps-slate, #4A4D52); margin: 6px 0 10px !important; }
+.fld-trsub { margin: 0 0 6px; }
+.fld-trhead { margin: 4px 0 12px; }
+.fld-trhead .fld-h1 { margin: 0; overflow-wrap: anywhere; }
+.fld-trhead p { margin: 4px 0 0; }
+.fld-trwho { font-size: 17px; }
+.fld-seg.three button { font-size: 13.5px; padding: 10px 4px; }
+.fld-trname { margin: 4px 0 10px; padding-bottom: 4px; }
+.fld-trvideos { margin: 6px 0 4px; }
+.fld-trvideo { margin: 8px 0 14px; }
+.fld-trvideo-el, .fld-trvideo-yt { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 12px; overflow: hidden; }
+.fld-trvideo-yt iframe { width: 100%; height: 100%; border: 0; display: block; }
+.fld-trvideo-msg { margin: 8px 0 0; }
+.fld-trvideo-n { margin: 10px 0 0; font-size: 13px; }
+.fld-tronep { margin: 14px 0 6px; }
+.fld-trqs { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.fld-trq { background: #fff; border: 1px solid #d6d4ce; border-radius: 14px; padding: 14px; }
+.fld-trq.right { border-color: #9fd8b2; }
+.fld-trq.wrong { border-color: #f1b8b8; }
+.fld-trq-q { display: flex; gap: 10px; margin: 0 0 10px; font-weight: 600; font-size: 15.5px; line-height: 1.35; }
+.fld-trq-q span { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--ps-charcoal, #1F2124); color: #fff; font-size: 13px; }
+.fld-trans { display: flex; align-items: center; gap: 10px; padding: 11px 12px; margin-top: 6px; border: 1.5px solid #e2e0da;
+  border-radius: 10px; font-size: 15px; line-height: 1.3; }
+.fld-trans.pick { cursor: pointer; min-height: 48px; }
+.fld-trans.pick input { width: 20px; height: 20px; flex: none; accent-color: var(--ps-orange, #F26B1D); margin: 0; }
+.fld-trans.pick.on { border-color: var(--ps-orange, #F26B1D); background: #fff4ec; }
+.fld-trans small { margin-left: auto; flex: none; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.fld-trans.is-right { border-color: #16a34a; background: #ecfdf3; }
+.fld-trans.is-right small { color: #166534; }
+.fld-trans.is-wrong { border-color: #dc2626; background: #fef2f2; }
+.fld-trans.is-wrong small { color: #9f1239; }
+.fld-trfoot { margin-top: 14px; }
+.fld-trresult { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+.fld-trresult.pass { background: #ecfdf3; border-color: #9fd8b2; }
+.fld-trresult.fail { background: #fef2f2; border-color: #f1b8b8; }
+.fld-trresult-big { font-size: 26px; font-weight: 800; }
+.fld-trresult.pass .fld-trresult-big { color: #166534; }
+.fld-trresult.fail .fld-trresult-big { color: #9f1239; }
+.fld-trresult-name { font-size: 18px; }
+.fld-trresult .fld-big { margin-top: 10px; text-align: center; text-decoration: none; }
+.fld-trlink { margin-top: 12px; text-align: center; }
+.fld-trqr { width: min(260px, 100%); margin: 0 auto 8px; }
+.fld-trqr svg { display: block; width: 100%; height: auto; }
+.fld-trlink-url { font-size: 12.5px; overflow-wrap: anywhere; color: var(--ps-slate, #4A4D52); margin: 0 0 4px; }
+.fld-trlink-tools { margin-top: 8px; }
+.fld-trsearch input { width: 100%; font: inherit; font-size: 16px; padding: 12px 14px; border: 1.5px solid #bdbbb4; border-radius: 12px;
+  background: #fff; margin: 4px 0 10px; }
+.fld-chips + .fld-chips { margin-top: 6px; }
+.fld-chips + .fld-row, .fld-chips + p { margin-top: 12px; }
+.fld-chip { border: 1.5px solid #bdbbb4; background: #fff; color: var(--ps-charcoal, #1F2124); border-radius: 999px; padding: 8px 12px;
+  min-height: 40px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; text-decoration: none; }
+.fld-chip.on { background: var(--ps-charcoal, #1F2124); border-color: var(--ps-charcoal, #1F2124); color: #fff; }
+.fld-trsite { margin-left: auto; color: #fff; font-weight: 700; font-size: 14px; text-align: right; overflow-wrap: anywhere; }
+.fld-trlink-site { margin: 0 0 2px; font-size: 15px; }
+.fld-trhist-note { margin: -4px 0 8px; font-size: 12.5px; }

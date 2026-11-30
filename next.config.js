@@ -2,7 +2,8 @@
 
 /**
  * PourSafe's own security headers. The page may talk to this site, Supabase
- * (data, sign-in, private storage for photos) and Google Fonts — nothing else.
+ * (data, sign-in, private storage for photos) and Google Fonts — and, for
+ * training videos (0277), YouTube's player and video files in Supabase storage.
  */
 function csp() {
   const supa = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
@@ -10,12 +11,15 @@ function csp() {
   const dev = process.env.NODE_ENV !== "production";
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'unsafe-inline' https://www.youtube.com https://s.ytimg.com${dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     // Photos are shown from Supabase's signed links and, once filed, Drive.
     `img-src 'self' data: blob: ${supa} https:`.trim(),
     `connect-src 'self' ${supa} ${ws}`.trim(),
+    // Training videos: YouTube's player in a frame, or a file from storage.
+    "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
+    `media-src 'self' blob: ${supa}`.trim(),
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self' https://accounts.google.com https://*.supabase.co",
@@ -45,7 +49,7 @@ const nextConfig = {
    */
   outputFileTracingIncludes: {
     "/": ["./public/fonts/**/*"],
-    "/**/*": ["./public/fonts/**/*"],
+    "/**/*": ["./public/fonts/**/*", "./public/poursafe/poursafe-wordmark.png"],
   },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];

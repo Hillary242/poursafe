@@ -15,6 +15,7 @@
  */
 
 import { FORM_DICT } from "@/lib/formI18n";
+import { TRAIN_DICT } from "@/lib/trainI18n";
 
 export type FieldLang = "en" | "es" | "pt";
 export const FIELD_LANGS: { code: FieldLang; label: string }[] = [
@@ -25,6 +26,7 @@ export const isFieldLang = (v: unknown): v is FieldLang => v === "en" || v === "
 
 const en = {
   ...FORM_DICT.en,
+  ...TRAIN_DICT.en,
   // Shell
   signOut: "Sign out",
   officeApp: "Office app",
@@ -241,6 +243,7 @@ export type FieldDict = typeof en;
 
 const es: FieldDict = {
   ...FORM_DICT.es,
+  ...TRAIN_DICT.es,
   signOut: "Cerrar sesión",
   officeApp: "App de oficina",
   noAccessTitle: "Todavía no tienes acceso",
@@ -438,6 +441,7 @@ const es: FieldDict = {
 
 const pt: FieldDict = {
   ...FORM_DICT.pt,
+  ...TRAIN_DICT.pt,
   signOut: "Sair",
   officeApp: "App do escritório",
   noAccessTitle: "Você ainda não tem acesso",

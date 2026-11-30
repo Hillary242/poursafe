@@ -29,7 +29,8 @@ export async function updateSession(request: NextRequest) {
   const user = session?.user ?? null;
 
   const path = request.nextUrl.pathname;
-  const isPublic = path === "/sign-in" || path.startsWith("/auth");
+  // Crew training links (0277) are opened on workers' own phones with no sign-in.
+  const isPublic = path === "/sign-in" || path.startsWith("/auth") || path.startsWith("/t/");
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";

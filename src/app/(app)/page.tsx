@@ -21,7 +21,7 @@ export default async function FieldHome() {
   const site = await currentSite(jobs);
 
   const day = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-  const [{ count: open }, { count: sentBack }, { count: waiting }, { count: drawings }, { data: todaysLog }] = await Promise.all([
+  const [{ count: open }, { count: sentBack }, { count: waiting }, { count: drawings }, { data: todaysLog }, { data: trainings }] = await Promise.all([
     site ? supabase.from("accidents").select("id", { count: "exact", head: true })
       .eq("reported_by", user!.id).eq("project_id", site.id).in("field_status", ["draft", "returned"])
       : Promise.resolve({ count: 0 }),
@@ -38,7 +38,10 @@ export default async function FieldHome() {
     site ? supabase.from("poursafe_forms").select("status").eq("filled_by", user!.id).eq("project_id", site.id)
       .eq("form_key", "daily_log").eq("form_date", day).limit(1).maybeSingle()
       : Promise.resolve({ data: null }),
+    // Training (0277); before it has run the function isn't there and the tile just says none.
+    supabase.rpc("training_list"),
   ]);
+  const trainingCount = Array.isArray(trainings) ? trainings.length : 0;
 
   return (
     <>
@@ -69,6 +72,11 @@ export default async function FieldHome() {
             <span className="fld-tile-ic" aria-hidden>📐</span>
             <b>{t.secDrawings}</b>
             <small>{drawings ? t.drawingsCount(drawings) : t.drawingsNoneShort}</small>
+          </Link>
+          <Link href="/training" className="fld-tile">
+            <span className="fld-tile-ic" aria-hidden>🎓</span>
+            <b>{t.secTraining}</b>
+            <small>{trainingCount ? t.secTrainingSub(trainingCount) : t.trNone}</small>
           </Link>
         </div>
       )}
