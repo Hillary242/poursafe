@@ -6,6 +6,7 @@ import { LOCALE } from "@/app/I18n";
 import { dayLabel, inLang, questionsIn, type Graded, type Training } from "@/lib/training";
 import { GatedVideo } from "@/app/GatedVideo";
 import { PdfPages } from "@/app/PdfPages";
+import { CertificateButton } from "@/app/CertificateButton";
 
 export type SubmitInput = { name: string; employeeNo: string; lang: FieldLang; answers: number[] };
 export type SubmitResult = { ok: boolean; error?: string; result?: Graded };
@@ -74,7 +75,7 @@ export function TrainingTest({ training, startLang, who, askName, submit, certHr
           {result.passed
             ? <span className="fld-mut">{result.expires_on ? t.trExpires(dayLabel(result.expires_on, LOCALE[lang])) : t.trNoExpiry}</span>
             : <span className="fld-mut">{t.trNeedToPass(result.pass_mark)}</span>}
-          {result.passed && <a className="fld-big" href={certHref(result.id)} target="_blank" rel="noreferrer">{t.trCertificate}</a>}
+          {result.passed && <CertificateButton href={certHref(result.id)} label={t.trCertificate} />}
           {onNext && <button type="button" className="fld-big ghost" onClick={onNext}>{nextLabel ?? t.trNext}</button>}
         </div>
         <ol className="fld-trqs">

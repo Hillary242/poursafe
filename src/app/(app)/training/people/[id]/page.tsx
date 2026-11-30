@@ -5,6 +5,7 @@ import { session } from "@/lib/session";
 import { fieldDict } from "@/lib/fieldLang";
 import { fieldJobs } from "@/lib/fieldJobs";
 import { LOCALE_OF } from "@/lib/locale";
+import { CertificateButton } from "@/app/CertificateButton";
 import { dayLabel, inLang, questionsIn, type Training } from "@/lib/training";
 
 /** One test result: the score, the certificate, and every answer against the right one. */
@@ -47,7 +48,7 @@ export default async function TrainingResult({ params }: { params: Promise<{ id:
         <span>{t.trScore(r.score, r.total)} · {dayLabel(r.taken_at, loc)}</span>
         {r.passed && <span className="fld-mut">{r.expires_on ? t.trExpires(dayLabel(r.expires_on, loc)) : t.trNoExpiry}</span>}
         <span className="fld-mut">{r.project_id ? jobs.find((j) => j.id === r.project_id)?.name ?? "" : t.trNoSite} · {t.trVia(r.source)}</span>
-        {r.passed && <a className="fld-big" href={`/training/people/${r.id}/certificate`} target="_blank" rel="noreferrer">{t.trCertificate}</a>}
+        {r.passed && <CertificateButton href={`/training/people/${r.id}/certificate`} label={t.trCertificate} />}
       </div>
 
       {r.hr_employee_id && (

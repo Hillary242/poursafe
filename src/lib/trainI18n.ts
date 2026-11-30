@@ -78,6 +78,7 @@ const en = {
   trVia: (s: string): string => (s === "link" ? "crew link" : "on a phone"),
   trGivenBy: (n: string) => `given by ${n}`,
   trResult: "Test result",
+  close: "Close",
   trHistory: "All their training",
   trHistoryNote: "Kept with the person from HR, whichever of our companies they work for.",
 };
@@ -151,6 +152,7 @@ const es: TrainDict = {
   trVia: (s) => (s === "link" ? "enlace" : "en un teléfono"),
   trGivenBy: (n) => `dado por ${n}`,
   trResult: "Resultado del examen",
+  close: "Cerrar",
   trHistory: "Toda su capacitación",
   trHistoryNote: "Se guarda con la persona de RR. HH., en cualquiera de nuestras empresas en que trabaje.",
 };
@@ -223,6 +225,7 @@ const pt: TrainDict = {
   trVia: (s) => (s === "link" ? "link" : "no celular"),
   trGivenBy: (n) => `aplicado por ${n}`,
   trResult: "Resultado do teste",
+  close: "Fechar",
   trHistory: "Todo o treinamento da pessoa",
   trHistoryNote: "Fica com a pessoa do RH, em qualquer uma das nossas empresas em que trabalhe.",
 };
