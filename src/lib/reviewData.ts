@@ -115,7 +115,7 @@ export async function reviewCopyData(supabase: Supa, accidentId: string, sig: {
   });
   // Part Two is a signed statement too — the foreman's.
   statementRows.push({
-    title: "Part Two — supervisor's investigation", name: a.sup_name, meta: [],
+    title: "Part Two — CSM investigation", name: a.sup_name, meta: [],
     text: part2Text(a) || "—", sigPng: a.sup_sig_png, signedBy: a.sup_name, signedAt: a.sup_sig_at, notSigned: null,
     sha256: (a as FieldAccident & { sup_sig_print?: string | null }).sup_sig_print ?? null,
   });

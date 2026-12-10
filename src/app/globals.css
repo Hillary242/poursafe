@@ -680,3 +680,13 @@ button.fld-siteband { width: 100%; border: 0; text-align: left; color: inherit; 
 .fld-pgroup-h i { font-style: normal; font-size: 13px; color: var(--ps-slate, #4A4D52); font-weight: 600; }
 .fld-pgroup .fld-row + .fld-row { margin-top: 8px; }
 .fld-pfilters-row > .fld-mpick:last-child:not(:first-child) .fld-mpick-list { left: auto; right: 0; }
+
+/* Delete a report the CSM started (Ed's ask, 3 Dec): below the list, not in the sticky footer. */
+.fld-delete { margin: 28px 0 8px; text-align: center; }
+.fld-delete .fld-link.danger { margin-top: 4px; }
+
+/* Photos on a daily form (3 Dec): a remove ✕ on each thumbnail. */
+.fld-fphotos .fld-photos { margin-bottom: 10px; }
+.fld-fphotos .fld-photo { position: relative; }
+.fld-photo-x { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0;
+  background: rgba(17,24,39,.72); color: #fff; font-size: 13px; line-height: 28px; padding: 0; cursor: pointer; }

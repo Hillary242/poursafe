@@ -30,7 +30,7 @@ export default async function FormPage({ params }: { params: Promise<{ id: strin
   return (
     <FormEditor
       form={{
-        id: f.id, form_key: f.form_key, form_date: f.form_date, status: f.status, answers: (f.answers ?? {}) as Answers,
+        id: f.id, project_id: f.project_id, form_key: f.form_key, form_date: f.form_date, status: f.status, answers: (f.answers ?? {}) as Answers,
         filled_name: f.filled_name, sig_png: f.sig_png, sig_name: f.sig_name, sig_at: f.sig_at,
         drive_status: f.drive_status, drive_url: f.drive_url,
       }}

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { fieldJobs } from "@/lib/fieldJobs";
 import { currentSite } from "@/lib/site";
-import { CARRY_FROM_ME, CARRY_FROM_SITE, DAY_FRESH, INSPECTION_TICK, POUR_SECTION, formDef, type Answers } from "@/lib/forms";
+import { CARRY_FROM_ME, CARRY_FROM_SITE, DAY_FRESH, INSPECTION_TICK, POUR_SECTION, formDef, formPhotos, type Answers } from "@/lib/forms";
 import { formPdf } from "@/lib/forms/pdf";
 
 type Result = { ok: boolean; error?: string; id?: string; note?: string };
@@ -119,11 +119,18 @@ export async function submitForm(input: { id: string; answers: Answers; png: str
   const jobs = await fieldJobs(supabase, f.filled_by);
   const project = jobs.find((j) => j.id === f.project_id)?.name ?? "";
   const signedAt = new Date().toISOString();
+  // The photos (3 Dec), read back from the form's own folder in storage.
+  const photos: { name: string; bytes: Uint8Array }[] = [];
+  for (const p of formPhotos(answers, f.project_id, f.id)) {
+    const { data: blob, error: de } = await supabase.storage.from("poursafe-forms").download(p.path);
+    if (de || !blob) return { ok: false, error: `A photo couldn't be read (${p.name}). Remove it and add it again.` };
+    photos.push({ name: p.name, bytes: new Uint8Array(await blob.arrayBuffer()) });
+  }
   let bytes: Uint8Array;
   try {
     bytes = await formPdf({
       def, answers, project, date: f.form_date, filledBy: input.name.trim(),
-      sigPng: input.png, sigName: input.name.trim(), signedAt, formId: f.id,
+      sigPng: input.png, sigName: input.name.trim(), signedAt, formId: f.id, photos,
     }, await fonts());
   } catch (e) {
     return { ok: false, error: `The PDF couldn't be made: ${(e as Error).message}` };

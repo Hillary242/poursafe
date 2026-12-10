@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import {
   LANGS, PART2_ATTEST, attestFor, caseItems, fmtWhen, part2Text, part2Valid, sigValid, signedText,
@@ -9,7 +10,7 @@ import {
 } from "@/lib/field";
 import type { FieldDict } from "@/lib/fieldI18n";
 import {
-  addWitness, queuePhoto, recordNoSign, removeWitness, saveReport, saveStatement, setEmployee, setPrivate,
+  addWitness, deleteReport, queuePhoto, recordNoSign, removeWitness, saveReport, saveStatement, setEmployee, setPrivate,
   signPart2, signStatement, submitReport,
 } from "@/app/actions";
 import { EmployeePicker } from "@/app/EmployeePicker";
@@ -43,6 +44,7 @@ export function CaseFile({ a, statements, files, jobName, mine }: {
 }) {
   const { t, lang } = useT();
   const loc = LOCALE[lang];
+  const router = useRouter();
   useLiveReport(a.id);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -177,6 +179,17 @@ export function CaseFile({ a, statements, files, jobName, mine }: {
           </button>
         </div>
       )}
+      {/* Delete a false start (Ed's ask, 3 Dec): own, never sent, nobody signed.
+          The database checks all three (0289) and says why if it refuses. */}
+      {mine && a.field_status === "draft" && !a.submitted_at && !a.sup_sig_png && !statements.some((s) => s.sig_png) && (
+        <div className="fld-delete">
+          <p className="fld-mut fld-note-sm">{t.deleteHelp}</p>
+          <button className="fld-link danger" disabled={busy} onClick={async () => {
+            if (!window.confirm(t.deleteConfirm)) return;
+            await run(() => deleteReport(a.id), () => router.push("/accidents"));
+          }}>{t.deleteReport}</button>
+        </div>
+      )}
       {toast}
     </>
   );
@@ -261,10 +274,13 @@ function Basics({ a, busy, err, close, run, t }: Common) {
   const [pickedNo, setPickedNo] = useState<string | null>(a.field_person_no ?? null);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const txt = (k: keyof typeof f) => ({ value: (f[k] as string) ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(k, e.target.value as never) });
+  // A near miss gets its own shorter form (Ed's ask, 3 Dec): no doctor, no
+  // earlier injury, and its own wording. Answers already given stay on file.
+  const nm = f.kind === "near_miss";
   return (
-    <Screen title={t.p1Title} back={close} err={err}
+    <Screen title={nm ? t.nmP1Title : t.p1Title} back={close} err={err}
       foot={<button className="fld-big" disabled={busy} onClick={() => run(() => saveReport({ id: a.id, patch: f }), close)}>{busy ? t.saving : t.save}</button>}>
-      <p className="fld-mut fld-help">{t.p1Help}</p>
+      <p className="fld-mut fld-help">{nm ? t.nmP1Help : t.p1Help}</p>
       <div className="fld-f"><span>{t.qReporting}</span>
         <div className="fld-seg">
           {([["injury", t.injury], ["near_miss", t.kindNearMiss]] as const).map(([v, l]) => (
@@ -294,7 +310,7 @@ function Basics({ a, busy, err, close, run, t }: Common) {
       )}
       <p className="fld-mut fld-note-sm">{t.qPrivateNote}</p>
       <label className="fld-f"><span>{t.qSupervisor}</span><input {...txt("supervisor_name")} /></label>
-      <div className="fld-f"><span>{t.qTold}</span><YesNo value={f.told_supervisor} onChange={(v) => set("told_supervisor", v)} t={t} /></div>
+      <div className="fld-f"><span>{nm ? t.nmTold : t.qTold}</span><YesNo value={f.told_supervisor} onChange={(v) => set("told_supervisor", v)} t={t} /></div>
       <div className="fld-2">
         <label className="fld-f"><span>{t.qDate}</span><input type="date" {...txt("occurred_on")} /></label>
         <label className="fld-f"><span>{t.qTime}</span><input type="time" {...txt("occurred_at")} /></label>
@@ -303,9 +319,9 @@ function Basics({ a, busy, err, close, run, t }: Common) {
       <label className="fld-f"><span>{t.qWhere}</span><input {...txt("location")} placeholder={t.wherePh} /></label>
       <label className="fld-f"><span>{t.qDoing}</span><textarea rows={2} {...txt("what_doing")} /></label>
       <p className="fld-mut fld-note-sm">{t.qStepNote}</p>
-      <label className="fld-f"><span>{t.qBody}</span><textarea rows={2} {...txt("body_parts")} /></label>
-      <div className="fld-f"><span>{t.qDoctor}</span><YesNo value={f.saw_doctor} onChange={(v) => set("saw_doctor", v)} t={t} /></div>
-      {f.saw_doctor && (
+      <label className="fld-f"><span>{nm ? t.nmBody : t.qBody}</span><textarea rows={2} {...txt("body_parts")} /></label>
+      {!nm && <div className="fld-f"><span>{t.qDoctor}</span><YesNo value={f.saw_doctor} onChange={(v) => set("saw_doctor", v)} t={t} /></div>}
+      {!nm && f.saw_doctor && (
         <>
           <div className="fld-f"><span>{t.qCareType}</span>
             <div className="fld-chips">
@@ -324,8 +340,8 @@ function Basics({ a, busy, err, close, run, t }: Common) {
           </div>
         </>
       )}
-      <div className="fld-f"><span>{t.qPrior}</span><YesNo value={f.prior_injury} onChange={(v) => set("prior_injury", v)} t={t} /></div>
-      {f.prior_injury && <label className="fld-f"><span>{t.qPriorWhen}</span><input {...txt("prior_injury_when")} /></label>}
+      {!nm && <div className="fld-f"><span>{t.qPrior}</span><YesNo value={f.prior_injury} onChange={(v) => set("prior_injury", v)} t={t} /></div>}
+      {!nm && f.prior_injury &&<label className="fld-f"><span>{t.qPriorWhen}</span><input {...txt("prior_injury_when")} /></label>}
     </Screen>
   );
 }
@@ -596,16 +612,20 @@ function Part2({ a, busy, err, close, run, sign, t }: Common & { sign: () => voi
   const save = () => run(() => saveReport({ id: a.id, patch: f }));
   const txt = (k: "sup_body_part" | "sup_nature" | "sup_account" | "sup_cause" | "sup_regs") =>
     ({ value: f[k], onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value }) });
+  // Near miss (Ed's ask, 3 Dec): nobody was hurt, so no body part, nature of
+  // injury or medical attention. Unanswered questions are left out of what is
+  // signed (part2Text), so the signature still matches.
+  const nm = a.kind === "near_miss";
   return (
-    <Screen title={t.part2Title} back={async () => { if (changed) await save(); close(); }} err={err}
+    <Screen title={nm ? t.nmP2Title : t.part2Title} back={async () => { if (changed) await save(); close(); }} err={err}
       foot={valid ? <button className="fld-big ghost" onClick={close}>{t.done}</button>
         : <button className="fld-big" disabled={busy || !f.sup_cause.trim()} onClick={async () => { if (changed && !(await save())) return; sign(); }}>{t.signPart2}</button>}>
-      <p className="fld-mut fld-help">{t.p2Help}</p>
-      <FromPart1 label={t.p2Injured} value={a.person_name} t={t} />
-      <p className="fld-mut fld-note-sm">{t.p2PrivateNote}</p>
-      <label className="fld-f"><span>{t.p2Body}</span><textarea rows={2} {...txt("sup_body_part")} /></label>
-      <label className="fld-f"><span>{t.p2Nature}</span><textarea rows={2} {...txt("sup_nature")} /></label>
-      <label className="fld-f"><span>{t.p2How}</span><textarea rows={5} {...txt("sup_account")} /></label>
+      <p className="fld-mut fld-help">{nm ? t.nmP2Help : t.p2Help}</p>
+      <FromPart1 label={nm ? t.nmP2Person : t.p2Injured} value={a.person_name} t={t} />
+      {!nm && <p className="fld-mut fld-note-sm">{t.p2PrivateNote}</p>}
+      {(!nm || f.sup_body_part) && <label className="fld-f"><span>{t.p2Body}</span><textarea rows={2} {...txt("sup_body_part")} /></label>}
+      {(!nm || f.sup_nature) && <label className="fld-f"><span>{t.p2Nature}</span><textarea rows={2} {...txt("sup_nature")} /></label>}
+      <label className="fld-f"><span>{nm ? t.nmP2How : t.p2How}</span><textarea rows={5} {...txt("sup_account")} /></label>
       <div className="fld-2">
         <FromPart1 label={t.p2Date} value={a.occurred_on} t={t} />
         <FromPart1 label={t.p2Time} value={a.occurred_at?.slice(0, 5)} t={t} />
@@ -613,8 +633,8 @@ function Part2({ a, busy, err, close, run, sign, t }: Common & { sign: () => voi
       <FromPart1 label={t.p2Loc} value={a.location} t={t} />
       <label className="fld-f"><span>{t.p2Cause}</span><textarea rows={3} {...txt("sup_cause")} /></label>
       <label className="fld-f"><span>{t.p2Regs}</span><textarea rows={2} {...txt("sup_regs")} /></label>
-      <div className="fld-f"><span>{t.p2Medical}</span>
-        <YesNo value={f.sup_medical_required} onChange={(v) => setF({ ...f, sup_medical_required: v })} t={t} /></div>
+      {(!nm || f.sup_medical_required != null) && <div className="fld-f"><span>{t.p2Medical}</span>
+        <YesNo value={f.sup_medical_required} onChange={(v) => setF({ ...f, sup_medical_required: v })} t={t} /></div>}
       {a.sup_sig_png && (!part2Valid(a) || changed) && <div className="fld-alert">{t.part2Changed}</div>}
       {valid && <SigView png={a.sup_sig_png!} name={a.sup_name} at={a.sup_sig_at} how="own_hand" lang="English" />}
     </Screen>

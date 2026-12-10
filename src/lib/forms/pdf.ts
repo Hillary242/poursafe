@@ -11,6 +11,8 @@ import type { Answers, FormDef, Item } from "./types";
 export type FormPdf = {
   def: FormDef; answers: Answers; project: string; date: string; filledBy: string;
   sigPng: string; sigName: string; signedAt: string; formId: string;
+  /** The form's photos (3 Dec), already read from storage: printed after the sign-off, two to a page. */
+  photos?: { name: string; bytes: Uint8Array }[];
 };
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", {
@@ -95,6 +97,10 @@ export async function formPdf(c: FormPdf, fonts: { regular: Uint8Array; bold: Ui
       case "info": return row(it.no, it.label, it.note ?? "");
       case "net": return row(undefined, it.label, netText(v));
       case "person": return row(undefined, it.label, [s(v), s(a[`${it.id}__phone`])].filter(Boolean).join(" · "));
+      case "photos": {
+        const n = c.photos?.length ?? 0;
+        return row(undefined, it.label, n ? `${n} — at the end` : "None");
+      }
       case "rows": {
         const rows = Array.isArray(v) ? (v as Answers[]) : [];
         if (!rows.length) return row(undefined, it.label, "None");
@@ -134,6 +140,25 @@ export async function formPdf(c: FormPdf, fonts: { regular: Uint8Array; bold: Ui
   page.drawText(when(c.signedAt), { x: M + 256, y: y - 44, size: 8.5, font, color: mut });
   y -= 90;
   para(`Signed in PourSafe. Form record: ${c.formId}`, { size: 7.5, color: mut });
+
+  // Photos, two to a page, each fitted into half the page with its number.
+  const photos = c.photos ?? [];
+  const slotH = (H - M * 2 - 40) / 2;
+  for (let i = 0; i < photos.length; i++) {
+    if (i % 2 === 0) {
+      newPage();
+      para(`Photos (${photos.length})`, { f: bold, size: 11, gap: 6 });
+    }
+    const b = photos[i].bytes;
+    const isPng = b[0] === 0x89 && b[1] === 0x50;
+    let im;
+    try { im = isPng ? await pdf.embedPng(b) : await pdf.embedJpg(b); } catch { para(`Photo ${i + 1}: could not be printed (${photos[i].name})`, { size: 9, color: red }); continue; }
+    const sc = Math.min(CW / im.width, (slotH - 18) / im.height, 1);
+    const w = im.width * sc, h = im.height * sc;
+    page.drawImage(im, { x: M + (CW - w) / 2, y: y - h, width: w, height: h });
+    page.drawText(`Photo ${i + 1} of ${photos.length}`, { x: M, y: y - h - 12, size: 8, font, color: mut });
+    y -= slotH;
+  }
 
   const pages = pdf.getPages();
   pages.forEach((p, i) => p.drawText(`${c.def.short}  ·  ${c.project}  ·  ${c.date}  ·  page ${i + 1} of ${pages.length}`,

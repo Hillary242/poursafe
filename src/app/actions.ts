@@ -256,6 +256,22 @@ export async function submitReport(id: string): Promise<Result> {
   return { ok: true };
 }
 
+/**
+ * Delete a report the CSM started (Ed's ask, 3 Dec). Only their own, only
+ * before it has ever gone to the Safety Director, and only while nobody has
+ * signed anything on it. The database decides (field_delete_draft, 0289).
+ */
+export async function deleteReport(id: string): Promise<Result> {
+  const supabase = await createClient();
+  const { data: paths, error } = await supabase.rpc("field_delete_draft", { p_accident: id });
+  if (error) return { ok: false, error: error.message };
+  // Its photos: the report is gone, so are they. Best effort.
+  const list = ((paths ?? []) as string[]).filter((p) => p.startsWith(`${id}/`));
+  if (list.length) await supabase.storage.from("safety-uploads").remove(list).catch(() => {});
+  revalidatePath("/accidents");
+  return { ok: true };
+}
+
 /* ---------- The Safety Director ---------- */
 
 type Checks = Record<string, { v: "ok" | "back"; note?: string }>;
@@ -389,7 +405,7 @@ async function fonts() {
 const TITLE: Record<string, string> = {
   injured: "Injured worker's statement",
   witness: "Witness statement",
-  part2: "Supervisor's investigation (Part Two)",
+  part2: "CSM investigation (Part Two)",
   review: "Safety Director's review sign-off",
 };
 
@@ -421,7 +437,7 @@ async function fileSignedCopy(supabase: Supa, sigId: string): Promise<string | u
       : await signedCopyPdf({
       title, company, caseNo: a?.case_no ?? null, job: proj?.name ?? "",
       occurredOn: a?.occurred_on ?? null, person: a?.person_name ?? null,
-      signerName: s.signer_name, listedName: s.listed_name, role: s.kind === "statement" ? s.role : s.kind === "part2" ? "Supervisor" : "Safety Director",
+      signerName: s.signer_name, listedName: s.listed_name, role: s.kind === "statement" ? s.role : s.kind === "part2" ? "CSM" : "Safety Director",
       employer: w?.employer ?? null, phone: w?.phone ?? null, language: s.language, how: s.how, readBy: s.read_by,
       signedText: s.signed_text, attestText: s.attest_text, sigPng: s.sig_png, signedAt: s.signed_at,
       collectedBy: s.collected_by_name, userAgent: s.user_agent, textSha256: s.text_sha256, signatureId: s.id,

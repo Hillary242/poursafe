@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { POUR_SECTION, formDef, progress, type Answers, type Item } from "@/lib/forms";
+import { MAX_PHOTOS, PHOTOS_ID, POUR_SECTION, formDef, progress, type Answers, type FormPhoto, type Item } from "@/lib/forms";
+import { createClient } from "@/lib/supabase/client";
 import { saveForm, submitForm } from "../actions";
 import { SignPad } from "@/app/SignPad";
 import { PdfPages } from "@/app/PdfPages";
@@ -11,7 +12,7 @@ import { LOCALE, useT } from "@/app/I18n";
 import type { FieldDict } from "@/lib/fieldI18n";
 
 type Form = {
-  id: string; form_key: string; form_date: string; status: string; answers: Answers; filled_name: string | null;
+  id: string; project_id: string; form_key: string; form_date: string; status: string; answers: Answers; filled_name: string | null;
   sig_png: string | null; sig_name: string | null; sig_at: string | null; drive_status: string | null; drive_url: string | null;
 };
 
@@ -198,7 +199,9 @@ export function FormEditor({ form, mine, site, autoTicks, pdfUrl }: {
             {isOpen && (
               <div className="fld-fsec-b">
                 {s.note && <p className="fld-mut fld-help">{s.note}</p>}
-                {s.items.map((it) => <Field key={it.id} it={it} a={a} set={set} ro={!editable} t={t} />)}
+                {s.items.map((it) => it.kind === "photos"
+                  ? <FormPhotos key={it.id} folder={`${form.project_id}/${form.id}/`} a={a} set={set} ro={!editable} t={t} />
+                  : <Field key={it.id} it={it} a={a} set={set} ro={!editable} t={t} />)}
                 {(() => {
                   const i = def.sections.findIndex((x) => x.id === s.id);
                   const next = def.sections[i + 1];
@@ -235,6 +238,100 @@ export function FormEditor({ form, mine, site, autoTicks, pdfUrl }: {
 }
 
 /* ---------------------------------------------------------------------- */
+
+/**
+ * Shrink a photo to a JPEG no wider or taller than 1600px before it goes up:
+ * quick on a site's signal, small in the PDF, and an iPhone's HEIC comes out
+ * as a JPEG the PDF can print. If the phone can't draw it, it goes up as is.
+ */
+async function shrink(file: File): Promise<Blob> {
+  try {
+    const url = URL.createObjectURL(file);
+    const img = await new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
+    URL.revokeObjectURL(url);
+    const sc = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    const out = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.82));
+    return out ?? file;
+  } catch { return file; }
+}
+
+/**
+ * PHOTOS on a daily form (Filipe's and Ed's ask, 3 Dec): take one or pick from
+ * the library. Each goes straight to the form's private folder in storage;
+ * the form keeps the list and prints them at the end of the signed PDF.
+ */
+function FormPhotos({ folder, a, set, ro, t }: {
+  folder: string; a: Answers; set: (id: string, v: unknown) => void; ro: boolean; t: FieldDict;
+}) {
+  const list = (Array.isArray(a[PHOTOS_ID]) ? a[PHOTOS_ID] : []) as FormPhoto[];
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [progress, setProgress] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const cam = useRef<HTMLInputElement>(null);
+  const lib = useRef<HTMLInputElement>(null);
+  const key = list.map((p) => p.path).join("|");
+  useEffect(() => {
+    const need = list.map((p) => p.path).filter((p) => !urls[p]);
+    if (!need.length) return;
+    createClient().storage.from("poursafe-forms").createSignedUrls(need, 3600).then(({ data }) => {
+      const add: Record<string, string> = {};
+      for (const d of data ?? []) if (d.path && d.signedUrl) add[d.path] = d.signedUrl;
+      setUrls((u) => ({ ...u, ...add }));
+    });
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const add = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setErr(null);
+    let cur = list;
+    const todo = Array.from(files).slice(0, Math.max(0, MAX_PHOTOS - cur.length));
+    if (todo.length < files.length) setErr(t.formPhotosMax(MAX_PHOTOS));
+    for (let i = 0; i < todo.length; i++) {
+      setProgress(todo.length > 1 ? t.uploadingN(i + 1, todo.length) : t.uploading);
+      const blob = await shrink(todo[i]);
+      const jpg = blob.type === "image/jpeg";
+      const path = `${folder}${crypto.randomUUID()}.${jpg ? "jpg" : (todo[i].name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "")}`;
+      const { error } = await createClient().storage.from("poursafe-forms").upload(path, blob, { contentType: blob.type || "image/jpeg" });
+      if (error) { setErr(`${t.formPhotoFailed}: ${error.message}`); break; }
+      cur = [...cur, { path, name: todo[i].name || `photo-${cur.length + 1}.jpg` }];
+      set(PHOTOS_ID, cur);
+    }
+    setProgress(null);
+  };
+  const pick = (e: React.ChangeEvent<HTMLInputElement>) => { const l = e.target.files; add(l); e.target.value = ""; };
+
+  return (
+    <div className="fld-qrow fld-fphotos">
+      <div className="fld-photos">
+        {list.map((p, i) => (
+          <span key={p.path} className="fld-photo">
+            {urls[p.path] ? <img src={urls[p.path]} alt={p.name} /> : <i>📷</i>}
+            <small>{i + 1}</small>
+            {!ro && <button type="button" className="fld-photo-x" aria-label={t.formRemoveRow}
+              onClick={() => set(PHOTOS_ID, list.filter((x) => x.path !== p.path))}>✕</button>}
+          </span>
+        ))}
+        {list.length === 0 && <p className="fld-mut">{t.noneYet}</p>}
+      </div>
+      {err && <div className="fld-alert">{err}</div>}
+      {!ro && (
+        <div className="fld-photo-btns">
+          <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={pick} />
+          <input ref={lib} type="file" accept="image/*" multiple hidden onChange={pick} />
+          <button type="button" className="fld-big" disabled={!!progress || list.length >= MAX_PHOTOS} onClick={() => cam.current?.click()}>
+            📷 {progress ?? t.takePhotoCam}
+          </button>
+          <button type="button" className="fld-big ghost" disabled={!!progress || list.length >= MAX_PHOTOS} onClick={() => lib.current?.click()}>
+            🖼 {t.chooseLibrary}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Field({ it, a, set, ro, t }: { it: Item; a: Answers; set: (id: string, v: unknown) => void; ro: boolean; t: FieldDict }) {
   const v = a[it.id];

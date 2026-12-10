@@ -26,7 +26,12 @@ export type Item =
   /** A list the CSM adds rows to — e.g. one per floor on the vertical netting log. */
   | { kind: "rows"; id: string; label: string; rowLabel: string; fields: Item[]; addLabel: string }
   /** An extra signature box (formwork inspector, response team…). */
-  | { kind: "person"; id: string; label: string; phone?: boolean };
+  | { kind: "person"; id: string; label: string; phone?: boolean }
+  /** Photos (Filipe's and Ed's ask, 3 Dec): kept in the form's private storage, printed at the end of the PDF. */
+  | { kind: "photos"; id: string; label: string };
+
+/** One photo on a form: where it is in the poursafe-forms bucket. */
+export type FormPhoto = { path: string; name: string };
 
 export type Section = { id: string; title: string; note?: string; items: Item[] };
 
